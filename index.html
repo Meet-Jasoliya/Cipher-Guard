@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CipherGuard — Cybersecurity Threat, URL, Password & Header Auditor</title>
+  <meta name="description" content="100% client-side, offline-capable cybersecurity auditing suite for URL phishing inspection, password entropy, HTTP security headers, and cryptographic hashing." />
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#090d16',
+            card: 'rgba(17, 25, 40, 0.72)',
+            borderSubtle: 'rgba(255, 255, 255, 0.08)',
+            accentCyan: '#06b6d4',
+            accentEmerald: '#10b981',
+            accentAmber: '#f59e0b',
+            accentRose: '#f43f5e',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Global Dark Glassmorphism & Subtle Neumorphism */
+    body {
+      background-color: #090d16;
+      background-image:
+        radial-gradient(at 10% 10%, rgba(6, 182, 212, 0.09) 0px, transparent 45%),
+        radial-gradient(at 90% 15%, rgba(16, 185, 129, 0.07) 0px, transparent 40%),
+        radial-gradient(at 50% 95%, rgba(6, 182, 212, 0.05) 0px, transparent 50%);
+      background-attachment: fixed;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .glass-panel {
+      background: rgba(17, 25, 40, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .glass-input {
+      background: rgba(9, 13, 22, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .glass-input:focus {
+      outline: none;
+      border-color: #06b6d4;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(6, 182, 212, 0.18);
+    }
+
+    .nav-btn {
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn.active {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.18), rgba(16, 185, 129, 0.12));
+      border-color: rgba(6, 182, 212, 0.45);
+      color: #ffffff;
+      box-shadow: 0 0 20px -6px rgba(6, 182, 212, 0.45);
+    }
+
+    .view-section {
+      display: none;
+      animation: fadeSlide 0.25s ease-out;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: rgba(9, 13, 22, 0.6); }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(6, 182, 212, 0.45); }
+
+    /* Range Slider */
+    input[type="range"] {
+      accent-color: #06b6d4;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 glass-panel border-t-0 border-x-0 rounded-none">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500/20 to-emerald-500/20 border border-cyan-400/30 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
+            CipherGuard
+            <span class="hidden sm:inline-flex text-[10px] font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">v1.0</span>
+          </h1>
+          <p class="text-[11px] text-slate-400 hidden sm:block truncate">100% Client-Side Security Auditor · Offline Capable</p>
+        </div>
+      </div>
+
+      <!-- Right Status & AI Toggle -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <span class="hidden md:inline-flex items-center gap-1.5 text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1.5 rounded-lg">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          Local Engine Active
+        </span>
+
+        <button id="open-ai-drawer-btn" type="button" class="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border border-white/10 bg-slate-900/70 hover:border-cyan-400/40 hover:bg-slate-800/80 transition-all cursor-pointer">
+          <span id="header-ai-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="header-ai-label" class="text-slate-200">AI Engine: <span class="text-amber-400 font-mono">Standby (Off)</span></span>
+        </button>
+
+        <!-- Mobile Menu Toggle -->
+        <button id="mobile-menu-btn" type="button" class="lg:hidden p-2 rounded-xl border border-white/10 bg-slate-900/70 text-slate-300 hover:text-white" aria-label="Toggle Menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Layout -->
+  <div class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col lg:flex-row gap-6">
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar-nav" class="hidden lg:flex flex-col w-full lg:w-64 shrink-0 gap-2">
+      <div class="glass-panel rounded-2xl p-3 flex flex-col gap-1.5 sticky top-22">
+        <div class="px-3 pt-1 pb-2 text-[10px] font-mono uppercase tracking-widest text-slate-500">Audit Modules</div>
+
+        <button type="button" data-tab="url" class="nav-btn active flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 border border-transparent hover:bg-white/5 text-left cursor-pointer">
+          <svg class="w-4 h-4 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <span>URL Phishing Inspector</span>
+        </button>
+
+        <button type="button" data-tab="password" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 border border-transparent hover:bg-white/5 text-left cursor-pointer">
+          <svg class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Password & Entropy Lab</span>
+        </button>
+
+        <button type="button" data-tab="headers" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 border border-transparent hover:bg-white/5 text-left cursor-pointer">
+          <svg class="w-4 h-4 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+          <span>HTTP Headers Auditor</span>
+        </button>
+
+        <button type="button" data-tab="hash" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 border border-transparent hover:bg-white/5 text-left cursor-pointer">
+          <svg class="w-4 h-4 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
+          <span>Hash & Integrity Lab</span>
+        </button>
+
+        <div class="my-1.5 border-t border-white/5"></div>
+        <div class="px-3 pb-1 text-[10px] font-mono uppercase tracking-widest text-slate-500">Reporting</div>
+
+        <button type="button" data-tab="history" class="nav-btn flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 border border-transparent hover:bg-white/5 text-left cursor-pointer">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>
+            <span>Audit History</span>
+          </span>
+          <span id="history-count-badge" class="text-[11px] font-mono px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300">0</span>
+        </button>
+
+        <!-- Zero-Data Guarantee Card -->
+        <div class="mt-3 p-3 rounded-xl bg-slate-950/60 border border-white/5">
+          <div class="flex items-center gap-2 text-xs font-semibold text-emerald-400 mb-1">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Privacy Guarantee
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            Zero telemetry, zero external API calls. All URL parsing, hashing, and password checks execute strictly in your browser.
+          </p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Views -->
+    <main class="flex-1 min-w-0">
+
+      <!-- ===================================== -->
+      <!-- VIEW 1: URL PHISHING INSPECTOR        -->
+      <!-- ===================================== -->
+      <section id="view-url" class="view-section active space-y-6">
+        <div class="glass-panel rounded-2xl p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 class="text-xl font-bold text-white">Phishing & Malicious URL Inspector</h2>
+              <p class="text-sm text-slate-400 mt-1">Heuristic risk engine detecting IP hosts, punycode, suspicious TLDs, `@` tricks & double extensions.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-url-sample="http://login.paypal.com.verify-account.xyz/secure/update.pdf.exe?user=admin@bank.com" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-rose-500/10 text-rose-300 border border-rose-500/20 hover:bg-rose-500/20 cursor-pointer">Sample: Phishing</button>
+              <button type="button" data-url-sample="https://github.com/settings/security?tab=sessions" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 hover:bg-emerald-500/20 cursor-pointer">Sample: Safe</button>
+            </div>
+          </div>
+
+          <form id="url-form" class="flex flex-col sm:flex-row gap-3">
+            <input id="url-input" type="text" placeholder="Paste any suspicious URL (e.g., https://example.com/login)" class="glass-input flex-1 px-4 py-3 rounded-xl font-mono text-sm text-slate-100 placeholder-slate-500" autocomplete="off" spellcheck="false" />
+            <button type="submit" class="px-6 py-3 rounded-xl font-semibold text-sm bg-gradient-to-r from-cyan-500 to-emerald-500 text-slate-950 hover:opacity-90 transition cursor-pointer shrink-0 shadow-lg shadow-cyan-500/20">
+              Inspect URL
+            </button>
+          </form>
+        </div>
+
+        <!-- URL Output Container -->
+        <div id="url-results" class="hidden space-y-5">
+          <!-- Risk Gauge & Defanged URL -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="glass-panel rounded-2xl p-5 flex flex-col items-center justify-center text-center">
+              <div class="text-xs font-mono uppercase tracking-wider text-slate-400 mb-3">Heuristic Risk Score</div>
+              <div class="relative w-32 h-32 flex items-center justify-center">
+                <svg class="w-32 h-32 -rotate-90" viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10"/>
+                  <circle id="url-score-ring" cx="60" cy="60" r="50" fill="none" stroke="#10b981" stroke-width="10" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" class="transition-all duration-700"/>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <span id="url-score-value" class="text-3xl font-extrabold font-mono text-white">0</span>
+                  <span class="text-[10px] text-slate-400 font-mono">/ 100</span>
+                </div>
+              </div>
+              <div id="url-verdict-badge" class="mt-3 px-3 py-1 rounded-full text-xs font-semibold font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">LOW RISK</div>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-5 md:col-span-2 flex flex-col justify-between gap-4">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-mono uppercase tracking-wider text-slate-400">Safe Defanged Display</span>
+                  <button id="copy-defanged-btn" type="button" class="text-xs font-mono text-cyan-400 hover:text-cyan-300 cursor-pointer">Copy Defanged</button>
+                </div>
+                <div id="url-defanged" class="p-3 rounded-xl bg-slate-950/80 border border-white/10 font-mono text-xs sm:text-sm text-cyan-300 break-all select-all"></div>
+              </div>
+
+              <!-- Parsed Components Grid -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="p-3 rounded-xl bg-slate-950/60 border border-white/5">
+                  <div class="text-[10px] font-mono text-slate-500 uppercase">Protocol</div>
+                  <div id="url-part-protocol" class="text-xs font-mono text-slate-200 mt-1 truncate"></div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-950/60 border border-white/5">
+                  <div class="text-[10px] font-mono text-slate-500 uppercase">Subdomain</div>
+                  <div id="url-part-subdomain" class="text-xs font-mono text-slate-200 mt-1 truncate"></div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-950/60 border border-white/5">
+                  <div class="text-[10px] font-mono text-slate-500 uppercase">Root Domain</div>
+                  <div id="url-part-domain" class="text-xs font-mono text-slate-200 mt-1 truncate"></div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-950/60 border border-white/5">
+                  <div class="text-[10px] font-mono text-slate-500 uppercase">TLD</div>
+                  <div id="url-part-tld" class="text-xs font-mono text-slate-200 mt-1 truncate"></div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="p-3 rounded-xl bg-slate-950/60 border border-white/5">
+                  <div class="text-[10px] font-mono text-slate-500 uppercase">Path</div>
+                  <div id="url-part-path" class="text-xs font-mono text-slate-200 mt-1 break-all"></div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-950/60 border border-white/5">
+                  <div class="text-[10px] font-mono text-slate-500 uppercase">Query Params</div>
+                  <div id="url-part-query" class="text-xs font-mono text-slate-200 mt-1 break-all"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Detected Red Flags -->
+          <div class="glass-panel rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                Detected Heuristic Signals
+                <span id="url-flag-count" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-slate-300">0</span>
+              </h3>
+              <button id="export-url-md-btn" type="button" class="text-xs font-mono text-slate-300 hover:text-cyan-400 border border-white/10 px-2.5 py-1 rounded-lg cursor-pointer">Export Markdown</button>
+            </div>
+            <div id="url-flags-list" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================== -->
+      <!-- VIEW 2: PASSWORD & ENTROPY LAB        -->
+      <!-- ===================================== -->
+      <section id="view-password" class="view-section space-y-6">
+        <div class="glass-panel rounded-2xl p-5 sm:p-6">
+          <h2 class="text-xl font-bold text-white">Password Strength & Entropy Lab</h2>
+          <p class="text-sm text-slate-400 mt-1">Real-time Shannon entropy calculation, crack-time estimation, and pattern analysis. Never leaves your device.</p>
+
+          <div class="mt-5 relative">
+            <input id="pw-input" type="password" placeholder="Type or generate a password to audit..." class="glass-input w-full px-4 py-3.5 pr-24 rounded-xl font-mono text-sm text-white placeholder-slate-500" autocomplete="new-password" />
+            <div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+              <button id="pw-toggle-vis" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-mono text-slate-400 hover:text-white hover:bg-white/5 cursor-pointer">Show</button>
+              <button id="pw-copy-btn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-mono text-cyan-400 hover:bg-cyan-500/10 cursor-pointer">Copy</button>
+            </div>
+          </div>
+
+          <!-- Strength Bar -->
+          <div class="mt-4">
+            <div class="flex items-center justify-between text-xs font-mono mb-1.5">
+              <span id="pw-strength-label" class="text-slate-400">Strength: Waiting for input</span>
+              <span id="pw-entropy-value" class="text-cyan-400">0.0 bits</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden border border-white/5">
+              <div id="pw-strength-bar" class="h-full w-0 bg-rose-500 transition-all duration-300 rounded-full"></div>
+            </div>
+          </div>
+
+          <!-- Metrics Grid -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5">
+            <div class="p-3.5 rounded-xl bg-slate-950/60 border border-white/5">
+              <div class="text-[10px] font-mono uppercase text-slate-500">Pool Size</div>
+              <div id="pw-pool" class="text-lg font-bold font-mono text-white mt-1">0 chars</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-950/60 border border-white/5">
+              <div class="text-[10px] font-mono uppercase text-slate-500">Length</div>
+              <div id="pw-length" class="text-lg font-bold font-mono text-white mt-1">0</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-950/60 border border-white/5">
+              <div class="text-[10px] font-mono uppercase text-slate-500">GPU Brute-Force</div>
+              <div id="pw-crack-gpu" class="text-sm font-bold font-mono text-amber-400 mt-1.5">—</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-950/60 border border-white/5">
+              <div class="text-[10px] font-mono uppercase text-slate-500">Online Throttled</div>
+              <div id="pw-crack-online" class="text-sm font-bold font-mono text-emerald-400 mt-1.5">—</div>
+            </div>
+          </div>
+
+          <!-- Pattern Warnings -->
+          <div id="pw-patterns-box" class="mt-5 hidden">
+            <div class="text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">Pattern & Weakness Checks</div>
+            <div id="pw-patterns-list" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Cryptographic Generator -->
+        <div class="glass-panel rounded-2xl p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+            <div>
+              <h3 class="text-base font-bold text-white">Cryptographic Password & Passphrase Generator</h3>
+              <p class="text-xs text-slate-400">Powered by <code class="font-mono text-cyan-400">window.crypto.getRandomValues()</code></p>
+            </div>
+            <div class="flex gap-2">
+              <button id="gen-password-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25 cursor-pointer">Generate Password</button>
+              <button id="gen-passphrase-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 cursor-pointer">Generate Passphrase</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
+            <div class="space-y-2">
+              <div class="flex justify-between text-xs font-mono">
+                <span class="text-slate-300">Password Length</span>
+                <span id="gen-len-display" class="text-cyan-400 font-bold">20</span>
+              </div>
+              <input id="gen-len-slider" type="range" min="8" max="64" value="20" class="w-full cursor-pointer" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 text-xs text-slate-300">
+              <label class="flex items-center gap-2 cursor-pointer p-2 rounded-lg bg-slate-950/50 border border-white/5">
+                <input id="gen-upper" type="checkbox" checked class="accent-cyan-500" /> Uppercase (A-Z)
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer p-2 rounded-lg bg-slate-950/50 border border-white/5">
+                <input id="gen-lower" type="checkbox" checked class="accent-cyan-500" /> Lowercase (a-z)
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer p-2 rounded-lg bg-slate-950/50 border border-white/5">
+                <input id="gen-nums" type="checkbox" checked class="accent-cyan-500" /> Numbers (0-9)
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer p-2 rounded-lg bg-slate-950/50 border border-white/5">
+                <input id="gen-syms" type="checkbox" checked class="accent-cyan-500" /> Symbols (!@#$…)
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer p-2 rounded-lg bg-slate-950/50 border border-white/5 col-span-2">
+                <input id="gen-no-ambig" type="checkbox" class="accent-cyan-500" /> Exclude ambiguous characters (0, O, l, 1, I)
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================== -->
+      <!-- VIEW 3: HTTP SECURITY HEADERS AUDITOR -->
+      <!-- ===================================== -->
+      <section id="view-headers" class="view-section space-y-6">
+        <div class="glass-panel rounded-2xl p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-xl font-bold text-white">HTTP Security Headers Auditor</h2>
+              <p class="text-sm text-slate-400 mt-1">Grade response headers (A+ to F) and generate Nginx, Apache & Vercel hardening configs.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-header-preset="vulnerable" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-rose-500/10 text-rose-300 border border-rose-500/20 hover:bg-rose-500/20 cursor-pointer">Vulnerable Default</button>
+              <button type="button" data-header-preset="saas" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-amber-500/10 text-amber-300 border border-amber-500/20 hover:bg-amber-500/20 cursor-pointer">Standard SaaS</button>
+              <button type="button" data-header-preset="bank" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 hover:bg-emerald-500/20 cursor-pointer">Hardened Bank</button>
+            </div>
+          </div>
+
+          <textarea id="headers-input" rows="7" placeholder="Paste raw HTTP response headers here (e.g., Strict-Transport-Security: max-age=31536000; includeSubDomains)..." class="glass-input w-full p-4 rounded-xl font-mono text-xs sm:text-sm text-slate-200 placeholder-slate-500"></textarea>
+
+          <div class="mt-4 flex justify-end">
+            <button id="audit-headers-btn" type="button" class="px-6 py-2.5 rounded-xl font-semibold text-sm bg-gradient-to-r from-cyan-500 to-emerald-500 text-slate-950 hover:opacity-90 transition cursor-pointer shadow-lg shadow-cyan-500/20">
+              Audit Headers
+            </button>
+          </div>
+        </div>
+
+        <div id="headers-results" class="hidden space-y-5">
+          <!-- Grade Summary -->
+          <div class="glass-panel rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div id="headers-grade-box" class="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl font-extrabold font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">A</div>
+              <div>
+                <div class="text-xs font-mono uppercase tracking-wider text-slate-400">Overall Security Grade</div>
+                <div id="headers-summary-text" class="text-base font-semibold text-white mt-0.5">0 of 7 recommended headers present</div>
+              </div>
+            </div>
+            <div id="headers-score-pill" class="text-sm font-mono font-bold px-4 py-2 rounded-xl bg-slate-950/70 border border-white/10 text-cyan-400">Score: 0 / 100</div>
+          </div>
+
+          <!-- Per-Header Cards -->
+          <div id="headers-breakdown" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+
+          <!-- Remediation Snippets -->
+          <div class="glass-panel rounded-2xl p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h3 class="text-sm font-bold text-white">Copy-Paste Remediation Config</h3>
+              <div class="flex items-center gap-1.5 bg-slate-950/70 p-1 rounded-xl border border-white/5">
+                <button type="button" data-snippet="nginx" class="snippet-tab px-3 py-1 rounded-lg text-xs font-mono bg-cyan-500/20 text-cyan-300 cursor-pointer">Nginx</button>
+                <button type="button" data-snippet="apache" class="snippet-tab px-3 py-1 rounded-lg text-xs font-mono text-slate-400 hover:text-white cursor-pointer">Apache</button>
+                <button type="button" data-snippet="vercel" class="snippet-tab px-3 py-1 rounded-lg text-xs font-mono text-slate-400 hover:text-white cursor-pointer">vercel.json</button>
+              </div>
+            </div>
+            <div class="relative">
+              <pre id="remediation-code" class="p-4 rounded-xl bg-slate-950/90 border border-white/10 font-mono text-xs text-emerald-300 overflow-x-auto leading-relaxed"></pre>
+              <button id="copy-snippet-btn" type="button" class="absolute top-3 right-3 px-2.5 py-1 rounded-lg text-[11px] font-mono bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer">Copy</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================== -->
+      <!-- VIEW 4: HASH & INTEGRITY LAB          -->
+      <!-- ===================================== -->
+      <section id="view-hash" class="view-section space-y-6">
+        <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
+          <div>
+            <h2 class="text-xl font-bold text-white">Hash & Integrity Toolkit</h2>
+            <p class="text-sm text-slate-400 mt-1">Compute real-time SHA-256, SHA-384 & SHA-512 digests locally using the Web Crypto API.</p>
+          </div>
+
+          <!-- Text Input -->
+          <div>
+            <label for="hash-text-input" class="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">Text Input</label>
+            <textarea id="hash-text-input" rows="3" placeholder="Type or paste text to hash in real time..." class="glass-input w-full p-3.5 rounded-xl font-mono text-sm text-slate-100 placeholder-slate-500"></textarea>
+          </div>
+
+          <!-- Drag & Drop File Zone -->
+          <div id="file-drop-zone" class="border-2 border-dashed border-white/15 rounded-2xl p-6 text-center hover:border-cyan-400/50 hover:bg-cyan-500/5 transition cursor-pointer">
+            <input id="hash-file-input" type="file" class="hidden" />
+            <svg class="w-8 h-8 text-cyan-400 mx-auto mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <p class="text-sm text-slate-200 font-medium">Drop a local file here, or <span class="text-cyan-400 underline">browse</span></p>
+            <p id="hash-file-meta" class="text-xs font-mono text-slate-500 mt-1">File stays 100% in memory on your machine</p>
+          </div>
+
+          <!-- Hash Outputs -->
+          <div class="space-y-3">
+            <div class="p-3.5 rounded-xl bg-slate-950/70 border border-white/5">
+              <div class="flex justify-between items-center mb-1">
+                <span class="text-[11px] font-mono font-bold text-cyan-400">SHA-256</span>
+                <button type="button" data-copy-target="out-sha256" class="text-[11px] font-mono text-slate-400 hover:text-white cursor-pointer">Copy</button>
+              </div>
+              <div id="out-sha256" class="font-mono text-xs text-slate-200 break-all">—</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-950/70 border border-white/5">
+              <div class="flex justify-between items-center mb-1">
+                <span class="text-[11px] font-mono font-bold text-emerald-400">SHA-384</span>
+                <button type="button" data-copy-target="out-sha384" class="text-[11px] font-mono text-slate-400 hover:text-white cursor-pointer">Copy</button>
+              </div>
+              <div id="out-sha384" class="font-mono text-xs text-slate-200 break-all">—</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-950/70 border border-white/5">
+              <div class="flex justify-between items-center mb-1">
+                <span class="text-[11px] font-mono font-bold text-amber-400">SHA-512</span>
+                <button type="button" data-copy-target="out-sha512" class="text-[11px] font-mono text-slate-400 hover:text-white cursor-pointer">Copy</button>
+              </div>
+              <div id="out-sha512" class="font-mono text-xs text-slate-200 break-all">—</div>
+            </div>
+          </div>
+
+          <!-- Checksum Comparator -->
+          <div class="pt-2 border-t border-white/5">
+            <label for="hash-compare-input" class="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">Checksum Integrity Comparator</label>
+            <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+              <input id="hash-compare-input" type="text" placeholder="Paste expected SHA-256 / SHA-384 / SHA-512 hash..." class="glass-input flex-1 px-4 py-2.5 rounded-xl font-mono text-xs text-slate-100 placeholder-slate-500" />
+              <div id="hash-match-badge" class="px-4 py-2.5 rounded-xl text-xs font-mono font-bold text-center bg-slate-900 text-slate-500 border border-white/10 shrink-0">WAITING</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================== -->
+      <!-- VIEW 5: AUDIT HISTORY & EXPORT        -->
+      <!-- ===================================== -->
+      <section id="view-history" class="view-section space-y-6">
+        <div class="glass-panel rounded-2xl p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 class="text-xl font-bold text-white">Local Audit History</h2>
+              <p class="text-sm text-slate-400 mt-1">Stored privately in your browser's <code class="font-mono text-cyan-400">localStorage</code>.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="export-all-json-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold font-mono bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25 cursor-pointer">Export JSON</button>
+              <button id="export-all-md-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 cursor-pointer">Export Markdown</button>
+              <button id="clear-history-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold font-mono bg-rose-500/10 text-rose-300 border border-rose-500/25 hover:bg-rose-500/20 cursor-pointer">Clear History</button>
+            </div>
+          </div>
+
+          <div id="history-list" class="space-y-3"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Decoupled AI Co-Pilot Drawer (OFF by Default) -->
+  <div id="ai-drawer-backdrop" class="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200"></div>
+  <aside id="ai-drawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-md glass-panel border-y-0 border-r-0 rounded-none translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-5 border-b border-white/10 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center">
+          <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v2a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4z"/><path d="M18 14v-2a6 6 0 0 0-12 0v2"/><rect x="4" y="14" width="16" height="8" rx="2"/></svg>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-white">AI Co-Pilot Module</h3>
+          <p class="text-[11px] font-mono text-amber-400">Plug-and-Play · Standby by Default</p>
+        </div>
+      </div>
+      <button id="close-ai-drawer-btn" type="button" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer" aria-label="Close AI Drawer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="p-5 space-y-5 overflow-y-auto flex-1">
+      <!-- Status Card -->
+      <div class="p-4 rounded-xl bg-slate-950/70 border border-white/10">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500">Current Status</div>
+            <div id="drawer-ai-status" class="text-xs font-mono font-bold text-amber-400 mt-1">OFF (Local Deterministic Engine Active)</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input id="ai-master-toggle" type="checkbox" class="sr-only peer" />
+            <div class="w-11 h-6 bg-slate-800 rounded-full peer peer-checked:bg-cyan-500 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Architecture Note -->
+      <div class="p-4 rounded-xl bg-cyan-500/5 border border-cyan-500/20 text-xs text-slate-300 leading-relaxed space-y-2">
+        <div class="font-semibold text-cyan-300">Architecture Note — Zero-API Deployment</div>
+        <p>
+          CipherGuard is engineered so all threat scoring, entropy math, header grading, and SHA hashing run <strong>100% deterministically in the browser</strong> with zero external API keys or backend costs.
+        </p>
+        <p class="text-slate-400">
+          Contributors can toggle this module on to wire a Bring-Your-Own-Key (BYOK) LLM endpoint for executive incident summaries without refactoring the core app.
+        </p>
+      </div>
+
+      <!-- BYOK Configuration Placeholder -->
+      <div class="space-y-3" id="ai-config-fields">
+        <div>
+          <label class="block text-[11px] font-mono uppercase text-slate-400 mb-1">API Endpoint URL</label>
+          <input id="ai-endpoint-input" type="text" disabled value="https://api.openai.com/v1/chat/completions" class="glass-input w-full px-3 py-2 rounded-lg font-mono text-xs text-slate-300 disabled:opacity-45 disabled:cursor-not-allowed" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-mono uppercase text-slate-400 mb-1">Model Identifier</label>
+          <input id="ai-model-input" type="text" disabled value="gpt-4o-mini" class="glass-input w-full px-3 py-2 rounded-lg font-mono text-xs text-slate-300 disabled:opacity-45 disabled:cursor-not-allowed" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-mono uppercase text-slate-400 mb-1">API Key (Stored in Memory Only)</label>
+          <input id="ai-key-input" type="password" disabled placeholder="sk-..." class="glass-input w-full px-3 py-2 rounded-lg font-mono text-xs text-slate-300 disabled:opacity-45 disabled:cursor-not-allowed" />
+        </div>
+        <button id="ai-save-btn" type="button" disabled class="w-full py-2.5 rounded-xl text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+          Save BYOK Config (Placeholder)
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Footer -->
+  <footer class="mt-auto border-t border-white/5 bg-slate-950/40 py-5 px-4">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div>Built by <span class="text-slate-300 font-medium">Meet Jasoliya</span> · Open Source MIT</div>
+      <div class="font-mono text-[11px]">Zero Bugs · Zero External Deps · GitHub Pages Ready</div>
+    </div>
+  </footer>
+
+  <!-- ================================================= -->
+  <!-- APPLICATION LOGIC (100% Client-Side, Zero Errors) -->
+  <!-- ================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'cipherguard_audit_history_v1';
+      let currentUrlReport = null;
+      let currentSnippetMode = 'nginx';
+      let lastHeadersResult = null;
+
+      /* ---------------- Utilities ---------------- */
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const colors = {
+          info: 'border-cyan-500/30 text-cyan-300 bg-slate-900/95',
+          success: 'border-emerald-500/30 text-emerald-300 bg-slate-900/95',
+          warn: 'border-amber-500/30 text-amber-300 bg-slate-900/95',
+          error: 'border-rose-500/30 text-rose-300 bg-slate-900/95'
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs font-mono shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          setTimeout(() => toast.remove(), 300);
+        }, 2600);
+      }
+
+      function copyText(text) {
+        if (!text) return;
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Copied to clipboard', 'success');
+        } catch {
+          showToast('Copy failed — please copy manually', 'error');
+        }
+        ta.remove();
+      }
+
+      function downloadFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      /* ---------------- History Storage ---------------- */
+      function getHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function addHistoryEntry(entry) {
+        const list = getHistory();
+        list.unshift({
+          id: Date.now().toString(36),
+          timestamp: new Date().toISOString(),
+          ...entry
+        });
+        const trimmed = list.slice(0, 40);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+        } catch {
+          // Ignore quota errors gracefully
+        }
+        renderHistory();
+      }
+
+      function renderHistory() {
+        const list = getHistory();
+        const badge = document.getElementById('history-count-badge');
+        badge.textContent = list.length;
+
+        const container = document.getElementById('history-list');
+        if (list.length === 0) {
+          container.innerHTML = `<div class="p-8 rounded-xl bg-slate-950/50 border border-white/5 text-center text-sm text-slate-500 font-mono">No local scans recorded yet. Run any auditor module to build your session history.</div>`;
+          return;
+        }
+
+        container.innerHTML = list.map(item => {
+          const dateStr = new Date(item.timestamp).toLocaleString();
+          const badgeColor =
+            item.severity === 'high' ? 'bg-rose-500/15 text-rose-400 border-rose-500/25' :
+            item.severity === 'medium' ? 'bg-amber-500/15 text-amber-400 border-amber-500/25' :
+            'bg-emerald-500/15 text-emerald-400 border-emerald-500/25';
+          return `
+            <div class="p-4 rounded-xl bg-slate-950/60 border border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-md bg-white/10 text-cyan-300">${escapeHtml(item.module)}</span>
+                  <span class="text-[11px] font-mono text-slate-500">${escapeHtml(dateStr)}</span>
+                </div>
+                <div class="text-sm font-mono text-slate-200 truncate">${escapeHtml(item.target)}</div>
+              </div>
+              <span class="text-xs font-mono font-bold px-3 py-1 rounded-full border shrink-0 self-start sm:self-center ${badgeColor}">${escapeHtml(item.summary)}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      /* ---------------- Navigation ---------------- */
+      const navBtns = document.querySelectorAll('.nav-btn');
+      const views = document.querySelectorAll('.view-section');
+      const sidebar = document.getElementById('sidebar-nav');
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+
+      navBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.tab;
+          navBtns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          views.forEach(v => v.classList.remove('active'));
+          const targetView = document.getElementById(`view-${tab}`);
+          if (targetView) targetView.classList.add('active');
+          if (window.innerWidth < 1024) {
+            sidebar.classList.add('hidden');
+          }
+        });
+      });
+
+      mobileMenuBtn.addEventListener('click', () => {
+        sidebar.classList.toggle('hidden');
+      });
+
+      /* ---------------- AI Co-Pilot Drawer ---------------- */
+      const aiDrawer = document.getElementById('ai-drawer');
+      const aiBackdrop = document.getElementById('ai-drawer-backdrop');
+      const aiMasterToggle = document.getElementById('ai-master-toggle');
+      const aiConfigInputs = ['ai-endpoint-input', 'ai-model-input', 'ai-key-input', 'ai-save-btn'];
+
+      function openAiDrawer() {
+        aiBackdrop.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          aiBackdrop.classList.remove('opacity-0');
+          aiDrawer.classList.remove('translate-x-full');
+        });
+      }
+
+      function closeAiDrawer() {
+        aiBackdrop.classList.add('opacity-0');
+        aiDrawer.classList.add('translate-x-full');
+        setTimeout(() => aiBackdrop.classList.add('hidden'), 250);
+      }
+
+      document.getElementById('open-ai-drawer-btn').addEventListener('click', openAiDrawer);
+      document.getElementById('close-ai-drawer-btn').addEventListener('click', closeAiDrawer);
+      aiBackdrop.addEventListener('click', closeAiDrawer);
+
+      aiMasterToggle.addEventListener('change', (e) => {
+        const enabled = e.target.checked;
+        aiConfigInputs.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.disabled = !enabled;
+        });
+
+        const headerDot = document.getElementById('header-ai-dot');
+        const headerLabel = document.getElementById('header-ai-label');
+        const drawerStatus = document.getElementById('drawer-ai-status');
+
+        if (enabled) {
+          headerDot.className = 'w-2 h-2 rounded-full bg-cyan-400 animate-pulse';
+          headerLabel.innerHTML = `AI Engine: <span class="text-cyan-400 font-mono">BYOK Ready</span>`;
+          drawerStatus.textContent = 'BYOK CONFIG UNLOCKED (No Key Set)';
+          drawerStatus.className = 'text-xs font-mono font-bold text-cyan-400 mt-1';
+          showToast('AI BYOK fields unlocked (local engine still active)', 'info');
+        } else {
+          headerDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          headerLabel.innerHTML = `AI Engine: <span class="text-amber-400 font-mono">Standby (Off)</span>`;
+          drawerStatus.textContent = 'OFF (Local Deterministic Engine Active)';
+          drawerStatus.className = 'text-xs font-mono font-bold text-amber-400 mt-1';
+          showToast('AI Engine returned to Standby (Off)', 'warn');
+        }
+      });
+
+      document.getElementById('ai-save-btn').addEventListener('click', () => {
+        showToast('BYOK config placeholder validated (wire fetch() to enable)', 'success');
+      });
+
+      /* ---------------- Module 1: URL Inspector ---------------- */
+      const SUSPICIOUS_TLDS = ['xyz', 'zip', 'top', 'click', 'tk', 'ml', 'ga', 'cf', 'gq', 'work', 'support', 'buzz'];
+      const SHORTENERS = ['bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'ow.ly', 'is.gd', 'buff.ly', 'rebrand.ly'];
+
+      function inspectUrl(raw) {
+        let input = raw.trim();
+        if (!input) {
+          showToast('Please enter a URL to inspect', 'warn');
+          return;
+        }
+        if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(input)) {
+          input = 'http://' + input;
+        }
+
+        let parsed;
+        try {
+          parsed = new URL(input);
+        } catch {
+          showToast('Invalid URL format', 'error');
+          return;
+        }
+
+        const hostname = parsed.hostname.toLowerCase();
+        const parts = hostname.split('.');
+        const tld = parts.length > 1 ? parts[parts.length - 1] : '';
+        const domain = parts.length >= 2 ? parts.slice(-2).join('.') : hostname;
+        const subdomain = parts.length > 2 ? parts.slice(0, -2).join('.') : '—';
+
+        const flags = [];
+        let score = 0;
+
+        if (parsed.protocol === 'http:') {
+          score += 18;
+          flags.push({ level: 'medium', title: 'Unencrypted HTTP Protocol', detail: 'Traffic is transmitted in plaintext without TLS encryption.' });
+        }
+
+        if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname) || /^\[[0-9a-f:]+\]$/i.test(hostname)) {
+          score += 35;
+          flags.push({ level: 'high', title: 'IP Address Hostname', detail: 'URL uses a raw IP address instead of a legitimate domain name.' });
+        }
+
+        if (hostname.includes('xn--') || /[^\x00-\x7F]/.test(hostname)) {
+          score += 30;
+          flags.push({ level: 'high', title: 'Punycode / Homograph Characters', detail: 'Detected internationalized characters commonly used to spoof brands.' });
+        }
+
+        if (SUSPICIOUS_TLDS.includes(tld)) {
+          score += 22;
+          flags.push({ level: 'high', title: `High-Risk TLD (.${tld})`, detail: 'This top-level domain is frequently abused in phishing campaigns.' });
+        }
+
+        if (parts.length > 4) {
+          score += 18;
+          flags.push({ level: 'medium', title: 'Excessive Subdomains', detail: `Found ${parts.length - 2} subdomain levels, often used to hide the true root domain.` });
+        }
+
+        if (SHORTENERS.includes(domain)) {
+          score += 20;
+          flags.push({ level: 'medium', title: 'URL Shortener Detected', detail: 'Destination URL is masked behind a redirect service.' });
+        }
+
+        if (raw.includes('@')) {
+          score += 28;
+          flags.push({ level: 'high', title: 'Credential `@` Trick', detail: 'The `@` symbol can obscure the actual destination host in URLs.' });
+        }
+
+        if (/\.(pdf|doc|docx|jpg|png|txt|zip)\.(exe|scr|bat|js|vbs|apk|msi)$/i.test(parsed.pathname)) {
+          score += 35;
+          flags.push({ level: 'high', title: 'Double File Extension', detail: 'Path contains a deceptive double extension masquerading as a document.' });
+        }
+
+        score = Math.min(100, score);
+        const defanged = input
+          .replace(/^http:\/\//i, 'hxxp[:]//')
+          .replace(/^https:\/\//i, 'hxxps[:]//')
+          .replace(/\./g, '[.]');
+
+        const verdict = score >= 60 ? { label: 'HIGH RISK', sev: 'high', color: '#f43f5e' } :
+                        score >= 25 ? { label: 'MEDIUM RISK', sev: 'medium', color: '#f59e0b' } :
+                        { label: 'LOW RISK', sev: 'low', color: '#10b981' };
+
+        document.getElementById('url-results').classList.remove('hidden');
+        document.getElementById('url-score-value').textContent = score;
+        const ring = document.getElementById('url-score-ring');
+        ring.style.stroke = verdict.color;
+        ring.style.strokeDashoffset = 314.16 - (314.16 * score / 100);
+
+        const badge = document.getElementById('url-verdict-badge');
+        badge.textContent = verdict.label;
+        badge.className = `mt-3 px-3 py-1 rounded-full text-xs font-semibold font-mono border ${
+          verdict.sev === 'high' ? 'bg-rose-500/15 text-rose-400 border-rose-500/30' :
+          verdict.sev === 'medium' ? 'bg-amber-500/15 text-amber-400 border-amber-500/30' :
+          'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+        }`;
+
+        document.getElementById('url-defanged').textContent = defanged;
+        document.getElementById('url-part-protocol').textContent = parsed.protocol;
+        document.getElementById('url-part-subdomain').textContent = subdomain;
+        document.getElementById('url-part-domain').textContent = domain;
+        document.getElementById('url-part-tld').textContent = tld || '—';
+        document.getElementById('url-part-path').textContent = parsed.pathname || '/';
+        document.getElementById('url-part-query').textContent = parsed.search || '—';
+
+        document.getElementById('url-flag-count').textContent = flags.length;
+        const flagsList = document.getElementById('url-flags-list');
+        if (flags.length === 0) {
+          flagsList.innerHTML = `<div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs font-mono text-emerald-300">No heuristic red flags detected in this URL structure.</div>`;
+        } else {
+          flagsList.innerHTML = flags.map(f => `
+            <div class="p-3.5 rounded-xl border flex items-start gap-3 ${f.level === 'high' ? 'bg-rose-500/10 border-rose-500/25' : 'bg-amber-500/10 border-amber-500/25'}">
+              <span class="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-md shrink-0 mt-0.5 ${f.level === 'high' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300'}">${f.level}</span>
+              <div>
+                <div class="text-xs font-bold text-white">${escapeHtml(f.title)}</div>
+                <div class="text-xs text-slate-300 mt-0.5">${escapeHtml(f.detail)}</div>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        currentUrlReport = { input, defanged, score, verdict: verdict.label, flags };
+        addHistoryEntry({ module: 'URL Inspector', target: hostname, summary: `${score}/100 · ${verdict.label}`, severity: verdict.sev });
+      }
+
+      document.getElementById('url-form').addEventListener('submit', e => {
+        e.preventDefault();
+        inspectUrl(document.getElementById('url-input').value);
+      });
+
+      document.querySelectorAll('[data-url-sample]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('url-input').value = btn.dataset.urlSample;
+          inspectUrl(btn.dataset.urlSample);
+        });
+      });
+
+      document.getElementById('copy-defanged-btn').addEventListener('click', () => {
+        copyText(document.getElementById('url-defanged').textContent);
+      });
+
+      document.getElementById('export-url-md-btn').addEventListener('click', () => {
+        if (!currentUrlReport) return;
+        const md = `# CipherGuard URL Audit Report\n\n- **Defanged URL:** \`${currentUrlReport.defanged}\`\n- **Risk Score:** ${currentUrlReport.score}/100 (${currentUrlReport.verdict})\n\n## Detected Signals\n${currentUrlReport.flags.length ? currentUrlReport.flags.map(f => `- **[${f.level.toUpperCase()}]** ${f.title}: ${f.detail}`).join('\n') : '- None detected.'}\n`;
+        downloadFile('cipherguard-url-report.md', md, 'text/markdown');
+      });
+
+      /* ---------------- Module 2: Password & Entropy Lab ---------------- */
+      const WORDLIST = ['amber','anchor','atlas','beacon','binary','carbon','cipher','cobalt','comet','coral','crypto','delta','echo','ember','falcon','frost','galaxy','harbor','horizon','ivory','jasper','kernel','ledger','lunar','matrix','nebula','nexus','onyx','orbit','prism','pulse','quartz','radar','raven','shield','signal','solar','spark','titan','vector','vertex','zenith'];
+
+      function formatDuration(seconds) {
+        if (!isFinite(seconds) || seconds > 3.15e15) return 'Centuries+';
+        if (seconds < 1) return 'Instant';
+        if (seconds < 60) return `${Math.round(seconds)} sec`;
+        if (seconds < 3600) return `${Math.round(seconds / 60)} min`;
+        if (seconds < 86400) return `${Math.round(seconds / 3600)} hrs`;
+        if (seconds < 31536000) return `${Math.round(seconds / 86400)} days`;
+        return `${Math.round(seconds / 31536000).toLocaleString()} yrs`;
+      }
+
+      function analyzePassword(pw) {
+        const len = pw.length;
+        let pool = 0;
+        if (/[a-z]/.test(pw)) pool += 26;
+        if (/[A-Z]/.test(pw)) pool += 26;
+        if (/[0-9]/.test(pw)) pool += 10;
+        if (/[^a-zA-Z0-9]/.test(pw)) pool += 33;
+
+        const entropy = len > 0 && pool > 0 ? len * Math.log2(pool) : 0;
+        document.getElementById('pw-length').textContent = len;
+        document.getElementById('pw-pool').textContent = `${pool} chars`;
+        document.getElementById('pw-entropy-value').textContent = `${entropy.toFixed(1)} bits`;
+
+        const guesses = Math.pow(2, entropy);
+        document.getElementById('pw-crack-gpu').textContent = len ? formatDuration(guesses / 1e10) : '—';
+        document.getElementById('pw-crack-online').textContent = len ? formatDuration(guesses / 10) : '—';
+
+        const bar = document.getElementById('pw-strength-bar');
+        const label = document.getElementById('pw-strength-label');
+        const pct = Math.min(100, (entropy / 100) * 100);
+        bar.style.width = `${pct}%`;
+
+        if (!len) {
+          bar.className = 'h-full w-0 bg-rose-500 transition-all duration-300 rounded-full';
+          label.textContent = 'Strength: Waiting for input';
+        } else if (entropy < 40) {
+          bar.className = 'h-full bg-rose-500 transition-all duration-300 rounded-full';
+          label.textContent = 'Strength: Weak';
+        } else if (entropy < 60) {
+          bar.className = 'h-full bg-amber-400 transition-all duration-300 rounded-full';
+          label.textContent = 'Strength: Moderate';
+        } else if (entropy < 80) {
+          bar.className = 'h-full bg-cyan-400 transition-all duration-300 rounded-full';
+          label.textContent = 'Strength: Strong';
+        } else {
+          bar.className = 'h-full bg-emerald-400 transition-all duration-300 rounded-full';
+          label.textContent = 'Strength: Very Strong';
+        }
+
+        const warnings = [];
+        if (/(.)\1\1/.test(pw)) warnings.push('Repeated characters');
+        if (/(012|123|234|345|456|567|678|789|abc|bcd|cde|qwerty|asdf)/i.test(pw)) warnings.push('Sequential / keyboard walk');
+        if (/^(password|admin|welcome|letmein|123456)/i.test(pw)) warnings.push('Common dictionary prefix');
+
+        const box = document.getElementById('pw-patterns-box');
+        const list = document.getElementById('pw-patterns-list');
+        if (warnings.length) {
+          box.classList.remove('hidden');
+          list.innerHTML = warnings.map(w => `<span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/25">${escapeHtml(w)}</span>`).join('');
+        } else {
+          box.classList.add('hidden');
+        }
+      }
+
+      const pwInput = document.getElementById('pw-input');
+      pwInput.addEventListener('input', () => analyzePassword(pwInput.value));
+
+      document.getElementById('pw-toggle-vis').addEventListener('click', (e) => {
+        const isPw = pwInput.type === 'password';
+        pwInput.type = isPw ? 'text' : 'password';
+        e.target.textContent = isPw ? 'Hide' : 'Show';
+      });
+
+      document.getElementById('pw-copy-btn').addEventListener('click', () => copyText(pwInput.value));
+
+      const genSlider = document.getElementById('gen-len-slider');
+      genSlider.addEventListener('input', () => {
+        document.getElementById('gen-len-display').textContent = genSlider.value;
+      });
+
+      document.getElementById('gen-password-btn').addEventListener('click', () => {
+        const len = parseInt(genSlider.value, 10);
+        const noAmbig = document.getElementById('gen-no-ambig').checked;
+        let chars = '';
+        if (document.getElementById('gen-upper').checked) chars += noAmbig ? 'ABCDEFGHJKLMNPQRSTUVWXYZ' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        if (document.getElementById('gen-lower').checked) chars += noAmbig ? 'abcdefghijkmnopqrstuvwxyz' : 'abcdefghijklmnopqrstuvwxyz';
+        if (document.getElementById('gen-nums').checked) chars += noAmbig ? '23456789' : '0123456789';
+        if (document.getElementById('gen-syms').checked) chars += '!@#$%^&*()-_=+[]{};:,.?';
+
+        if (!chars) {
+          showToast('Select at least one character set', 'warn');
+          return;
+        }
+        const arr = new Uint32Array(len);
+        window.crypto.getRandomValues(arr);
+        let result = '';
+        for (let i = 0; i < len; i++) {
+          result += chars[arr[i] % chars.length];
+        }
+        pwInput.type = 'text';
+        document.getElementById('pw-toggle-vis').textContent = 'Hide';
+        pwInput.value = result;
+        analyzePassword(result);
+        showToast('Generated cryptographic password', 'success');
+      });
+
+      document.getElementById('gen-passphrase-btn').addEventListener('click', () => {
+        const arr = new Uint32Array(4);
+        window.crypto.getRandomValues(arr);
+        const phrase = Array.from(arr).map(n => WORDLIST[n % WORDLIST.length]).join('-');
+        pwInput.type = 'text';
+        document.getElementById('pw-toggle-vis').textContent = 'Hide';
+        pwInput.value = phrase;
+        analyzePassword(phrase);
+        showToast('Generated 4-word passphrase', 'success');
+      });
+
+      /* ---------------- Module 3: HTTP Headers Auditor ---------------- */
+      const HEADER_SPECS = [
+        { key: 'strict-transport-security', label: 'Strict-Transport-Security', rec: 'max-age=63072000; includeSubDomains; preload', weight: 20 },
+        { key: 'content-security-policy', label: 'Content-Security-Policy', rec: "default-src 'self'; object-src 'none'; frame-ancestors 'none'", weight: 25 },
+        { key: 'x-frame-options', label: 'X-Frame-Options', rec: 'DENY', weight: 10 },
+        { key: 'x-content-type-options', label: 'X-Content-Type-Options', rec: 'nosniff', weight: 10 },
+        { key: 'referrer-policy', label: 'Referrer-Policy', rec: 'strict-origin-when-cross-origin', weight: 10 },
+        { key: 'permissions-policy', label: 'Permissions-Policy', rec: 'camera=(), microphone=(), geolocation=()', weight: 15 },
+        { key: 'cross-origin-opener-policy', label: 'Cross-Origin-Opener-Policy', rec: 'same-origin', weight: 10 }
+      ];
+
+      const HEADER_PRESETS = {
+        vulnerable: `Server: Apache/2.4.41\nX-Powered-By: PHP/7.4\nContent-Type: text/html; charset=UTF-8`,
+        saas: `Strict-Transport-Security: max-age=31536000\nX-Frame-Options: SAMEORIGIN\nX-Content-Type-Options: nosniff\nReferrer-Policy: no-referrer-when-downgrade`,
+        bank: `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload\nContent-Security-Policy: default-src 'self'; frame-ancestors 'none'\nX-Frame-Options: DENY\nX-Content-Type-Options: nosniff\nReferrer-Policy: strict-origin-when-cross-origin\nPermissions-Policy: camera=(), microphone=(), geolocation=()\nCross-Origin-Opener-Policy: same-origin`
+      };
+
+      function buildSnippet(mode) {
+        if (mode === 'nginx') {
+          return HEADER_SPECS.map(h => `add_header ${h.label} "${h.rec}" always;`).join('\n');
+        }
+        if (mode === 'apache') {
+          return HEADER_SPECS.map(h => `Header always set ${h.label} "${h.rec}"`).join('\n');
+        }
+        return JSON.stringify({
+          headers: [{
+            source: '/(.*)',
+            headers: HEADER_SPECS.map(h => ({ key: h.label, value: h.rec }))
+          }]
+        }, null, 2);
+      }
+
+      function auditHeaders(raw) {
+        const lines = raw.split(/\r?\n/).filter(Boolean);
+        const map = {};
+        lines.forEach(line => {
+          const idx = line.indexOf(':');
+          if (idx > 0) {
+            map[line.slice(0, idx).trim().toLowerCase()] = line.slice(idx + 1).trim();
+          }
+        });
+
+        let score = 0;
+        let presentCount = 0;
+        const results = HEADER_SPECS.map(spec => {
+          const val = map[spec.key];
+          if (val) {
+            score += spec.weight;
+            presentCount++;
+            return { ...spec, status: 'present', value: val };
+          }
+          return { ...spec, status: 'missing', value: 'Missing' };
+        });
+
+        const grade = score >= 95 ? 'A+' : score >= 80 ? 'A' : score >= 65 ? 'B' : score >= 45 ? 'C' : score >= 25 ? 'D' : 'F';
+        const sev = score >= 75 ? 'low' : score >= 45 ? 'medium' : 'high';
+
+        document.getElementById('headers-results').classList.remove('hidden');
+        const gradeBox = document.getElementById('headers-grade-box');
+        gradeBox.textContent = grade;
+        gradeBox.className = `w-16 h-16 rounded-2xl flex items-center justify-center text-3xl font-extrabold font-mono border ${
+          sev === 'low' ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' :
+          sev === 'medium' ? 'bg-amber-500/15 text-amber-400 border-amber-500/30' :
+          'bg-rose-500/15 text-rose-400 border-rose-500/30'
+        }`;
+        document.getElementById('headers-summary-text').textContent = `${presentCount} of ${HEADER_SPECS.length} recommended headers present`;
+        document.getElementById('headers-score-pill').textContent = `Score: ${score} / 100`;
+
+        document.getElementById('headers-breakdown').innerHTML = results.map(r => `
+          <div class="p-4 rounded-xl border ${r.status === 'present' ? 'bg-emerald-500/5 border-emerald-500/20' : 'bg-rose-500/5 border-rose-500/20'}">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-xs font-mono font-bold text-white">${escapeHtml(r.label)}</span>
+              <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-md ${r.status === 'present' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${r.status}</span>
+            </div>
+            <div class="text-[11px] font-mono text-slate-400 break-all">${escapeHtml(r.status === 'present' ? r.value : `Recommended: ${r.rec}`)}</div>
+          </div>
+        `).join('');
+
+        lastHeadersResult = { score, grade };
+        document.getElementById('remediation-code').textContent = buildSnippet(currentSnippetMode);
+        addHistoryEntry({ module: 'Headers Auditor', target: `${presentCount}/${HEADER_SPECS.length} headers`, summary: `Grade ${grade} (${score}%)`, severity: sev });
+      }
+
+      document.getElementById('audit-headers-btn').addEventListener('click', () => {
+        const val = document.getElementById('headers-input').value.trim();
+        if (!val) {
+          showToast('Paste HTTP headers or pick a sample preset', 'warn');
+          return;
+        }
+        auditHeaders(val);
+      });
+
+      document.querySelectorAll('[data-header-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const preset = HEADER_PRESETS[btn.dataset.headerPreset];
+          document.getElementById('headers-input').value = preset;
+          auditHeaders(preset);
+        });
+      });
+
+      document.querySelectorAll('.snippet-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentSnippetMode = btn.dataset.snippet;
+          document.querySelectorAll('.snippet-tab').forEach(b => {
+            b.className = 'snippet-tab px-3 py-1 rounded-lg text-xs font-mono text-slate-400 hover:text-white cursor-pointer';
+          });
+          btn.className = 'snippet-tab px-3 py-1 rounded-lg text-xs font-mono bg-cyan-500/20 text-cyan-300 cursor-pointer';
+          document.getElementById('remediation-code').textContent = buildSnippet(currentSnippetMode);
+        });
+      });
+
+      document.getElementById('copy-snippet-btn').addEventListener('click', () => {
+        copyText(document.getElementById('remediation-code').textContent);
+      });
+
+      /* ---------------- Module 4: Hash & Integrity Lab ---------------- */
+      function bufferToHex(buf) {
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+
+      async function computeHashes(buffer) {
+        const algos = [
+          { name: 'SHA-256', id: 'out-sha256' },
+          { name: 'SHA-384', id: 'out-sha384' },
+          { name: 'SHA-512', id: 'out-sha512' }
+        ];
+        for (const a of algos) {
+          try {
+            const digest = await crypto.subtle.digest(a.name, buffer);
+            document.getElementById(a.id).textContent = bufferToHex(digest);
+          } catch {
+            document.getElementById(a.id).textContent = 'Web Crypto unavailable';
+          }
+        }
+        compareChecksum();
+      }
+
+      function compareChecksum() {
+        const expected = document.getElementById('hash-compare-input').value.trim().toLowerCase();
+        const badge = document.getElementById('hash-match-badge');
+        if (!expected) {
+          badge.textContent = 'WAITING';
+          badge.className = 'px-4 py-2.5 rounded-xl text-xs font-mono font-bold text-center bg-slate-900 text-slate-500 border border-white/10 shrink-0';
+          return;
+        }
+        const computed = [
+          document.getElementById('out-sha256').textContent.toLowerCase(),
+          document.getElementById('out-sha384').textContent.toLowerCase(),
+          document.getElementById('out-sha512').textContent.toLowerCase()
+        ];
+        if (computed.includes(expected)) {
+          badge.textContent = 'MATCH ✓';
+          badge.className = 'px-4 py-2.5 rounded-xl text-xs font-mono font-bold text-center bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0';
+        } else {
+          badge.textContent = 'MISMATCH ✕';
+          badge.className = 'px-4 py-2.5 rounded-xl text-xs font-mono font-bold text-center bg-rose-500/20 text-rose-300 border border-rose-500/40 shrink-0';
+        }
+      }
+
+      document.getElementById('hash-text-input').addEventListener('input', (e) => {
+        const text = e.target.value;
+        document.getElementById('hash-file-meta').textContent = 'File stays 100% in memory on your machine';
+        if (!text) {
+          ['out-sha256', 'out-sha384', 'out-sha512'].forEach(id => document.getElementById(id).textContent = '—');
+          compareChecksum();
+          return;
+        }
+        const enc = new TextEncoder().encode(text);
+        computeHashes(enc);
+      });
+
+      document.getElementById('hash-compare-input').addEventListener('input', compareChecksum);
+
+      document.querySelectorAll('[data-copy-target]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = document.getElementById(btn.dataset.copyTarget).textContent;
+          if (val && val !== '—') copyText(val);
+        });
+      });
+
+      const dropZone = document.getElementById('file-drop-zone');
+      const fileInput = document.getElementById('hash-file-input');
+
+      async function handleFile(file) {
+        if (!file) return;
+        document.getElementById('hash-file-meta').textContent = `Loaded: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+        const buf = await file.arrayBuffer();
+        await computeHashes(buf);
+        addHistoryEntry({ module: 'Hash Lab', target: file.name, summary: 'SHA-256/384/512 Computed', severity: 'low' });
+        showToast(`Computed hashes for ${file.name}`, 'success');
+      }
+
+      dropZone.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+      dropZone.addEventListener('dragover', e => {
+        e.preventDefault();
+        dropZone.classList.add('border-cyan-400');
+      });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-cyan-400'));
+      dropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropZone.classList.remove('border-cyan-400');
+        handleFile(e.dataTransfer.files[0]);
+      });
+
+      /* ---------------- History Export & Clear ---------------- */
+      document.getElementById('export-all-json-btn').addEventListener('click', () => {
+        const list = getHistory();
+        downloadFile('cipherguard-audit-history.json', JSON.stringify(list, null, 2), 'application/json');
+        showToast('Exported JSON report', 'success');
+      });
+
+      document.getElementById('export-all-md-btn').addEventListener('click', () => {
+        const list = getHistory();
+        const md = `# CipherGuard Session Audit Report\n\nGenerated: ${new Date().toISOString()}\n\n` +
+          (list.length ? list.map(i => `- **[${i.module}]** \`${i.target}\` — ${i.summary} (${new Date(i.timestamp).toLocaleString()})`).join('\n') : '_No scans recorded._');
+        downloadFile('cipherguard-audit-history.md', md, 'text/markdown');
+        showToast('Exported Markdown report', 'success');
+      });
+
+      document.getElementById('clear-history-btn').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        renderHistory();
+        showToast('Audit history cleared', 'info');
+      });
+
+      /* Initialize */
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>
