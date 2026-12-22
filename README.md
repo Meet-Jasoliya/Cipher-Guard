@@ -1,23 +1,17 @@
 <div align="center">
 
-<!-- Animated Wave Header -->
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:020617,35:0f172a,70:0ea5e9,100:6366f1&height=220§ion=header&text=CipherGuard&fontSize=76&fontColor=ffffff&fontAlignY=38&animation=fadeIn&desc=Zero-Trust%20Client-Side%20Cybersecurity%20Auditor&descAlignY=62&descSize=18" alt="CipherGuard Header"/>
+<!-- Animated Wave Header (Fixed Spacing) -->
+<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:020617,35:0f172a,70:0ea5e9,100:6366f1&height=230§ion=header&text=CipherGuard&fontSize=62&fontColor=ffffff&fontAlignY=36&animation=fadeIn&desc=Zero-Trust%20Client-Side%20Cybersecurity%20Auditor&descAlignY=68&descSize=17" alt="CipherGuard Header"/>
 
-<!-- Animated Typing SVG -->
-<a href="https://meet-jasoliya.github.io/Cipher-Guard/">
-  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=19&duration=2800&pause=1000&color=38BDF8¢er=true&vCenter=true&width=720&lines=100%25+Client-Side+%E2%80%A2+Zero+Servers+%E2%80%A2+Zero+Data+Leakage;Inspect+Phishing+URLs+%7C+Audit+HTTP+Headers+%7C+Verify+Hashes;AI+Co-Pilot%3A+Standby+(OFF)+by+Default+for+Total+Privacy;Offline-Ready+Single-File+Defensive+Security+Toolkit" alt="Typing SVG" />
-</a>
-
-<br/><br/>
-
-<!-- Animated Glowing Badges -->
+<!-- Clean Subtitle (Zero Broken External SVGs) -->
 <p>
-  <a href="https://meet-jasoliya.github.io/Cipher-Guard/">
-    <img src="https://img.shields.io/badge/LIVE_DEMO-LAUNCH_APP-0EA5E9?style=for-the-badge&logo=githubpages&logoColor=white" alt="Live Demo"/>
-  </a>
-  <a href="https://github.com/Meet-Jasoliya/Cipher-Guard/blob/main/LICENSE">
-    <img src="https://img.shields.io/badge/LICENSE-MIT-22C55E?style=for-the-badge&logo=opensourceinitiative&logoColor=white" alt="MIT License"/>
-  </a>
+  <code><strong>100% Client-Side</strong> • Zero Servers • Zero Data Leakage • Offline-Ready</code>
+</p>
+
+<!-- Status Badges (No Stray Underlines) -->
+<p>
+  <a href="https://meet-jasoliya.github.io/Cipher-Guard/"><img src="https://img.shields.io/badge/LIVE_DEMO-LAUNCH_APP-0EA5E9?style=for-the-badge&logo=githubpages&logoColor=white" alt="Live Demo"/></a>
+  <a href="https://github.com/Meet-Jasoliya/Cipher-Guard/blob/main/LICENSE"><img src="https://img.shields.io/badge/LICENSE-MIT-22C55E?style=for-the-badge&logo=opensourceinitiative&logoColor=white" alt="MIT License"/></a>
   <img src="https://img.shields.io/badge/DEPENDENCIES-ZERO-F59E0B?style=for-the-badge&logo=lightning&logoColor=white" alt="Zero Dependencies"/>
   <img src="https://img.shields.io/badge/PRIVACY-100%25_LOCAL-8B5CF6?style=for-the-badge&logo=shield&logoColor=white" alt="100% Local"/>
   <img src="https://img.shields.io/badge/AI_CO--PILOT-STANDBY_(OFF)-64748B?style=for-the-badge&logo=robot&logoColor=white" alt="AI Off by Default"/>
